@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1118">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZNA Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ZNA Quiz – Notfall-Simulator</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#dfe4ea;--acc:#0a6cff;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--mon:#05080a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+html.big{font-size:21px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.4}
+button{font:inherit;cursor:pointer}
+.hidden{display:none!important}
+.wrap{max-width:1500px;margin:0 auto;padding:.8rem}
+h1{font-size:1.7rem;margin:.2rem 0}
+h2{font-size:1.15rem;margin:.2rem 0 .6rem}
+h3{font-size:.95rem;margin:0 0 .5rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;margin-bottom:.8rem}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:.65rem 1.1rem;font-weight:600}
+.btn.sec{background:#e8edf4;color:var(--ink)}
+.btn.red{background:var(--bad)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{padding:.35rem .7rem;font-size:.85rem}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mut{color:var(--mut)}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;background:#e8edf4;border-radius:99px;padding:.15rem .55rem;color:#445}
+.warnbox{background:#fff7e6;border:1px solid #f3d38a;border-radius:10px;padding:.6rem .8rem;font-size:.85rem;color:#6b4b00}
+/* Startseite */
+.hero{background:linear-gradient(135deg,#0b1118,#16324d);color:#fff;border-radius:18px;padding:1.4rem 1.4rem 1.2rem;margin-bottom:1rem}
+.hero p{margin:.3rem 0 0;color:#c4d3e3;max-width:46rem}
+.seg{display:inline-flex;background:#e8edf4;border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;padding:.5rem 1rem;border-radius:9px;font-weight:600;color:#445}
+.seg button.on{background:#fff;color:var(--acc);box-shadow:0 1px 3px #0002}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.7rem}
+.case{background:#fff;border:1px solid var(--line);border-radius:14px;padding:.9rem;text-align:left;transition:.15s}
+.case:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:0 4px 14px #0a6cff22}
+.case b{display:block;font-size:1.05rem}
+.best{float:right;font-size:.78rem;font-weight:700;color:var(--ok)}
+/* Spiel */
+.top{display:flex;gap:.5rem;align-items:center;padding:.5rem .8rem;background:#0b1118;color:#fff;position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.top b{font-size:1rem}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;background:#1d2a38;border-radius:8px;padding:.25rem .6rem}
+.top .btn{padding:.35rem .7rem;font-size:.85rem}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:.8rem;padding:.8rem;max-width:1600px;margin:0 auto}
+.monitor{background:var(--mon);border-radius:14px;padding:.6rem;display:grid;grid-template-columns:1fr 9.5rem;gap:.6rem}
+.traces{display:flex;flex-direction:column;gap:.4rem;min-width:0}
+.tr{position:relative;background:#02040a;border-radius:8px;border:1px solid #14202b}
+.tr canvas{display:block;width:100%;height:7.2rem}
+.tr .lbl{position:absolute;left:.4rem;top:.15rem;font-size:.7rem;color:#6e8aa0;z-index:1}
+.nums{display:flex;flex-direction:column;gap:.4rem}
+.num{background:#02040a;border:1px solid #14202b;border-radius:8px;padding:.25rem .5rem;color:#39ff7a;font-variant-numeric:tabular-nums}
+.num small{display:block;font-size:.62rem;color:#6e8aa0;letter-spacing:.05em}
+.num b{font-size:1.9rem;line-height:1.1;font-weight:700}
+.num.c2{color:#4fd1ff}.num.c3{color:#ff5a5a}.num.c4{color:#ffd24a}.num.c5{color:#e6e6e6}
+.num.alarm{animation:bl 1s steps(2) infinite;border-color:#a22}
+@keyframes bl{50%{background:#5a0f0f}}
+.log{background:#0b1118;color:#cfe0ef;border-radius:12px;padding:.5rem .8rem;margin-top:.6rem;font-size:.85rem;max-height:9rem;overflow:auto}
+.log div{padding:.1rem 0}.log .t{color:#6e8aa0;margin-right:.5rem;font-variant-numeric:tabular-nums}
+.log .bad{color:#ff8a8a}.log .good{color:#7ee2a0}.log .res{color:#ffd24a}
+.roundbar{display:flex;gap:.4rem;margin-top:.6rem;flex-wrap:wrap}
+.tabs{display:flex;gap:.3rem;margin-bottom:.7rem;position:sticky;top:2.9rem;z-index:15;background:var(--bg);padding:.2rem 0}
+.tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:.6rem .4rem;font-weight:600;position:relative}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs .bd{position:absolute;top:-.35rem;right:-.2rem;background:var(--bad);color:#fff;border-radius:99px;font-size:.7rem;padding:.05rem .4rem}
+.q{display:block;width:100%;text-align:left;background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:.55rem .7rem;margin-bottom:.4rem}
+.q.done{background:#fff}
+.q .a{display:block;margin-top:.3rem;color:#1c2430;font-weight:400}
+.q .c{float:right;color:var(--mut);font-size:.78rem}
+.tg{margin-bottom:.6rem}
+.tg>span{display:block;font-size:.78rem;color:var(--mut);margin-bottom:.25rem;font-weight:600}
+.tbtn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:.45rem .7rem;margin:0 .3rem .35rem 0;font-weight:600;font-size:.88rem}
+.tbtn small{color:var(--mut);font-weight:400;margin-left:.3rem}
+.tbtn.ord{background:#eaf2ff;border-color:#b7d1ff;color:#6b8cc7;cursor:default}
+.res{border-left:4px solid var(--acc);margin-bottom:.6rem}
+.res.pend{border-left-color:#bbb;background:#fafafa}
+.bar{height:6px;background:#e5e9ef;border-radius:4px;overflow:hidden;margin-top:.35rem}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+table.lab{border-collapse:collapse;width:100%;font-size:.88rem}
+table.lab td{padding:.2rem .4rem;border-bottom:1px solid #eef1f5}
+table.lab td:nth-child(2){font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+table.lab td:nth-child(3){color:var(--mut);font-size:.8rem}
+.f-h{color:#b45309}.f-l{color:#0369a1}.f-c{color:var(--bad)}
+.step{opacity:.45;pointer-events:none}.step.open{opacity:1;pointer-events:auto}
+.opt{display:flex;gap:.6rem;align-items:flex-start;padding:.55rem .7rem;border:1px solid var(--line);border-radius:10px;margin-bottom:.4rem;background:#fff;cursor:pointer}
+.opt input{margin-top:.25rem;transform:scale(1.2)}
+.opt.sel{border-color:var(--acc);background:#f0f6ff}
+.locked{background:#f1f5f9;border:1px dashed #b8c2cf;border-radius:10px;padding:.55rem .8rem}
+.dispo{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.dispo button{padding:.8rem .5rem;border:2px solid var(--line);background:#fff;border-radius:12px;font-weight:700}
+.dispo button.sel{border-color:var(--acc);background:#eaf2ff}
+/* Auswertung */
+.score{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+.ring{width:8.5rem;height:8.5rem}
+.brk{flex:1;min-width:14rem}
+.brk div{display:flex;align-items:center;gap:.5rem;font-size:.88rem;margin:.25rem 0}
+.brk span.l{width:7rem}.brk .b{flex:1;height:10px;background:#e5e9ef;border-radius:6px;overflow:hidden}.brk .b i{display:block;height:100%;background:var(--acc)}
+.brk span.v{width:3.2rem;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.it{display:flex;gap:.6rem;padding:.45rem 0;border-bottom:1px solid #eef1f5;font-size:.9rem}
+.it .m{width:1.6rem;flex:none;text-align:center;font-weight:700}
+.it.g .m{color:var(--ok)}.it.r .m{color:var(--bad)}.it.a .m{color:var(--warn)}.it.n{color:#8a94a3}
+.it small{display:block;color:var(--mut)}
+.foot{font-size:.78rem;color:var(--mut);margin:1rem 0 2rem}
+@media (max-width:900px){
+ html{font-size:15px}
+ .grid{grid-template-columns:1fr;padding:.5rem}
+ .grid>div:first-child{display:contents}
+ .top{flex-wrap:nowrap;gap:.35rem;padding:.4rem .5rem}
+ .top b{display:none}
+ .top .btn{padding:.35rem .55rem;font-size:.8rem;white-space:nowrap}
+ .monitor{position:sticky;top:2.65rem;z-index:12;grid-template-columns:1fr;padding:.4rem;gap:.35rem}
+ .tr canvas{height:2.6rem}
+ .nums{flex-direction:row;gap:.25rem}
+ .num{flex:1;padding:.1rem .3rem;min-width:0}
+ .num small{font-size:.55rem}
+ .num b{font-size:1.15rem}
+ .tabs{top:auto;position:static}
+ .log{max-height:6rem}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="cases_1.js"></script>
+<script src="cases_2.js"></script>
+<script>
+/* ============================================================
+   ZNA Quiz V1 – Notfall-Simulator aus den ZNA-Leitfäden
+   Fallformat (siehe cases_*.js):
+   id, kurz, pat, leitfaden, fach, titel, uebergabe, deadline (vmin bis Verschlechterung), zielMin (Ziel Therapiebeginn),
+   vitals {start,worse,better}, ecg {start,worse,better}, anamnese [{q,a}], untersuchung,
+   tests {id: {txt} | {rows:[[name,wert,ref,flag]],note}}, wichtig [ids], unnoetig [ids],
+   dx [{t,ok}], dxWhy, therapie [{id,t,r(1/0/-1),must,w,needs[],needsMsg,why}], reaktion {good,bad}, dispo [Stufen], dispoWhy, merke
+   Zeit: vmin = virtuelle Minute. Notfallmodus: 1 vmin = SEC_PER_MIN Sekunden. Übungsmodus: Zeit läuft nur durch Aktionen.
+   ============================================================ */
+const SEC_PER_MIN = 4;
+const LINK_APP = 'https://zna-rue.netlify.app/';
+const TESTS = [
+  {id:'bz',n:'BZ-Stix',g:'Sofort',min:1},
+  {id:'ekg',n:'12-Kanal-EKG',g:'Sofort',min:2},
+  {id:'sono',n:'Bedside-Sono / Echo',g:'Sofort',min:8},
+  {id:'bga',n:'BGA mit Laktat',g:'Labor',min:5},
+  {id:'ketone',n:'Ketone',g:'Labor',min:5},
+  {id:'urin',n:'Urin-Status',g:'Labor',min:5},
+  {id:'bk',n:'Blutkulturen (2 Sets)',g:'Labor',min:3},
+  {id:'tryptase',n:'Tryptase',g:'Labor',min:3},
+  {id:'labor',n:'Basislabor (Eil)',g:'Labor',min:25},
+  {id:'trop',n:'hs-Troponin',g:'Labor',min:30},
+  {id:'ddimer',n:'D-Dimer',g:'Labor',min:20},
+  {id:'tox',n:'Tox-Screen / Paracetamol',g:'Labor',min:30},
+  {id:'roe',n:'Röntgen Thorax',g:'Bildgebung',min:15},
+  {id:'ct',n:'CT (gezielt, z. B. CTPA)',g:'Bildgebung',min:35}
+];
+const DEF = {
+  bz:{txt:'Blutzucker 104 mg/dl.'},
+  ekg:{txt:'Sinusrhythmus, keine ST-Streckenveränderungen, keine Blockbilder.'},
+  bga:{art:'arteriell',rows:[['pH','7,40','7,35–7,45',''],['pCO₂','40','mmHg',''],['pO₂','85','mmHg',''],['Laktat','1,2','mmol/l',''],['K⁺','4,1','mmol/l',''],['Glukose','104','mg/dl','']]},
+  ketone:{rows:[['Ketone','negativ','','']]},
+  urin:{txt:'Urin-Stix unauffällig.'},
+  bk:{txt:'Zwei Blutkultur-Sets abgenommen. Das Ergebnis liegt erst nach Tagen vor.'},
+  tryptase:{txt:'Probe abgenommen. Das Ergebnis liegt erst später vor und beeinflusst die Akuttherapie nicht.'},
+  labor:{rows:[['Leukozyten','8,1','/nl',''],['Hb','14,2','g/dl',''],['Kreatinin','0,9','mg/dl',''],['CRP','< 5','mg/l','']]},
+  trop:{rows:[['hs-Troponin T','6','< 14 ng/l','']]},
+  ddimer:{txt:'D-Dimer erhöht, bei diesem Krankheitsbild unspezifisch. Kein Einfluss auf das Vorgehen.'},
+  tox:{txt:'Kein Hinweis auf eine Intoxikation (Paracetamol unter der Nachweisgrenze).'},
+  roe:{txt:'Kein akuter Befund.'},
+  sono:{txt:'Kein richtungsweisender Befund.'},
+  ct:{txt:'Kein richtungsweisender Befund. Der Transport hat Zeit gekostet.'}
+};
+const EDEF = {pA:.12,qw:1,tA:.3,tw:.06,st:0};
+const DISPO = ['Entlassung nach Hause','Normalstation','Überwachung / IMC','Intensivstation'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const lerp = (a,b,f) => a+(b-a)*f;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function fmt(t){const s=Math.round(t*60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+
+let S = null, MODE = localStorage.getItem('znaquiz_mode') || 'real', SOUND = false, ac = null;
+const store = {
+  get(){try{return JSON.parse(localStorage.getItem('znaquiz_v1'))||{}}catch(e){return {}}},
+  put(id,sc){const d=this.get();const o=d[id]||{best:0,runs:0};o.best=Math.max(o.best,sc);o.runs++;d[id]=o;localStorage.setItem('znaquiz_v1',JSON.stringify(d));}
+};
+
+/* ---------------- Startseite ---------------- */
+function home(){
+  S=null; document.title='ZNA Quiz – Notfall-Simulator';
+  const d=store.get();
+  $('#root').innerHTML=`<div class="wrap">
+   <div class="hero"><h1>ZNA Quiz – Notfall-Simulator</h1>
+    <p>Ein Patient, ein Monitor, Befunde mit Wartezeit. Du entscheidest: Verdachtsdiagnose, Therapie und Disposition. Alle Fälle stammen aus den ZNA-Leitfäden.</p></div>
+   <div class="card"><h2>Spielmodus</h2>
+    <div class="seg" id="seg"><button data-m="train" class="${MODE==='train'?'on':''}">Übungsmodus</button><button data-m="real" class="${MODE==='real'?'on':''}">Notfallmodus</button></div>
+    <p class="mut" id="modeTxt" style="margin:.6rem 0 0"></p></div>
+   <div class="row" style="margin:.2rem 0 .6rem"><h2 style="margin:0">Fall wählen</h2><span class="sp"></span><button class="btn" onclick="startRandom()">Zufallsfall</button>
+     <button class="btn sec" onclick="toggleBig()">Beamer-Ansicht</button></div>
+   <div class="cases">${CASES.map((c,i)=>`<button class="case" onclick="brief(${i})">${d[c.id]?`<span class="best">Bestwert ${d[c.id].best}</span>`:''}<b>${esc(c.kurz)}</b><span class="mut">${esc(c.pat)}</span></button>`).join('')}</div>
+   <div class="foot">Fiktive Fälle zu Trainingszwecken, keine Patientendaten. Entwurf: Fälle und Werte sind aus den Leitfäden abgeleitet und ärztlich zu prüfen. Ersetzt keine Leitlinie oder ärztliche Entscheidung.</div></div>`;
+  const upd=()=>{ $('#modeTxt').textContent = MODE==='real'
+    ? 'Die Uhr läuft in Echtzeit, Befunde kommen mit Verzögerung, der Patient verschlechtert sich, wenn du zu lange wartest.'
+    : 'Die Zeit läuft nur durch deine Aktionen. Du kannst in Ruhe nachdenken und Zeit gezielt vorspulen.';
+    document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===MODE)); };
+  document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{MODE=b.dataset.m;localStorage.setItem('znaquiz_mode',MODE);upd();});
+  upd();
+}
+function toggleBig(){document.documentElement.classList.toggle('big');}
+function startRandom(){brief(Math.floor(Math.random()*CASES.length));}
+
+/* ---------------- Übergabe ---------------- */
+function brief(i){
+  const c=CASES[i];
+  $('#root').innerHTML=`<div class="wrap" style="max-width:46rem">
+   <div class="card"><span class="tag">${MODE==='real'?'Notfallmodus':'Übungsmodus'}</span>
+    <h2 style="margin-top:.5rem">Übergabe an der Schleuse</h2>
+    <p style="font-size:1.1rem"><b>${esc(c.pat)}</b></p><p style="font-size:1.05rem">${esc(c.uebergabe)}</p>
+    <p class="mut">Die Uhr startet, sobald du den Patienten übernimmst.</p>
+    <div class="row"><button class="btn" onclick="play(${i})">Patient übernehmen ▶</button><button class="btn sec" onclick="home()">Zurück</button></div></div></div>`;
+}
+
+/* ---------------- Spiel ---------------- */
+function ecgP(name){return Object.assign({},EDEF,CASES_cur().ecg[name]||{});}
+function CASES_cur(){return S.c;}
+function play(i){
+  const c=CASES[i];
+  S={c,mode:MODE,t:0,orders:{},asked:{},exam:false,dx:null,thera:null,therT:null,dispo:null,log:[],stage:'start',unseen:0,tab:0,paused:false,
+     dxOrder:shuffle(c.dx.map((_,k)=>k)),thOrder:shuffle(c.therapie.map((_,k)=>k)),pick:new Set(),dxSel:null,done:false,
+     vFrom:c.vitals.start,vTo:c.vitals.start,vT0:0,vDur:MODE==='real'?3:0.01,eFrom:null,eTo:null,disp:{...c.vitals.start}};
+  S.eFrom=S.eTo=ecgP('start');
+  document.title='ZNA Quiz – Fall läuft';
+  $('#root').innerHTML=`
+  <div class="top"><button class="btn sec" onclick="abort()">← Abbrechen</button><b>${esc(c.pat)} · ${esc(c.kurz)}</b><span class="sp"></span>
+    <span class="clock" id="clock">00:00</span>
+    ${S.mode==='real'?'<button class="btn sec" id="pbtn" onclick="pause()">⏸ Pause</button>':''}
+    <button class="btn sec" id="sbtn" onclick="sound()">🔇 Ton aus</button><button class="btn sec" onclick="toggleBig()">Beamer</button></div>
+  <div class="grid"><div>
+    <div class="monitor"><div class="traces">
+      <div class="tr"><span class="lbl">EKG II</span><canvas id="cvE"></canvas></div>
+      <div class="tr"><span class="lbl">SpO₂ Pleth</span><canvas id="cvP"></canvas></div></div>
+      <div class="nums">
+       <div class="num" id="nHf"><small>HF /min</small><b>--</b></div>
+       <div class="num c2" id="nSp"><small>SpO₂ %</small><b>--</b></div>
+       <div class="num c3" id="nRr"><small>RR mmHg</small><b>--</b></div>
+       <div class="num c4" id="nAf"><small>AF /min</small><b>--</b></div>
+       <div class="num c5" id="nTe"><small>TEMP °C</small><b>--</b></div></div></div>
+    <div class="log" id="log"></div>
+    ${S.mode==='train'?`<div class="roundbar"><button class="btn sec sm" onclick="wait(5)">⏩ +5 min</button><button class="btn sec sm" onclick="wait(15)">⏩ +15 min</button><button class="btn sec sm" onclick="waitNext()">⏭ bis zum nächsten Ergebnis</button></div>`:''}
+   </div><div>
+    <div class="tabs" id="tabs"></div><div id="tabBody"></div></div></div>`;
+  tr.e=mkTrace('cvE','#39ff7a'); tr.p=mkTrace('cvP','#4fd1ff');
+  logAdd('Patient übernommen.');
+  refreshDisp(true); setTab(0); last=performance.now();
+}
+const tr={}; let last=performance.now(), frame=0, dispT=0, lastBeat=0;
+function mkTrace(id,col){return {cv:$('#'+id),col,x:0,py:null,ph:0,acc:0,speed:90,w:0,h:0};}
+function sizeTrace(t){const d=window.devicePixelRatio||1,w=Math.round(t.cv.clientWidth*d),h=Math.round(t.cv.clientHeight*d);
+  if(w&&h&&(t.cv.width!==w||t.cv.height!==h)){t.cv.width=w;t.cv.height=h;t.x=0;t.py=null;t.ctx=t.cv.getContext('2d');t.d=d;}}
+const g=(x,c,w)=>{const d=(x-c)/w;return Math.exp(-d*d/2);};
+const sm=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
+function ecgY(ph,p){const q=p.qw;
+  let y=p.pA*g(ph,.12,.028)-.10*g(ph,.205,.008*q)+1*g(ph,.225,.011*q)-.18*g(ph,.245,.010*q);
+  if(p.st)y+=p.st*sm(ph,.25,.285)*(1-sm(ph,.42,.55));
+  return y+p.tA*g(ph,.40+.02*q,p.tw);}
+function plethY(ph){return g(ph,.25,.09)+.32*g(ph,.55,.1);}
+function drawTrace(t,dt,fn,hr,gain){
+  sizeTrace(t); if(!t.ctx)return; const W=t.cv.width,H=t.cv.height,ctx=t.ctx,d=t.d;
+  t.acc+=dt*t.speed*d; const n=Math.floor(t.acc); t.acc-=n; if(!n)return;
+  ctx.strokeStyle=t.col; ctx.lineWidth=1.8*d; ctx.lineJoin='round';
+  for(let i=0;i<n;i++){
+    const prev=t.ph; t.ph=(t.ph+hr/60/(t.speed*d))%1;
+    if(t===tr.e && prev<.225 && t.ph>=.225 && SOUND) beep();
+    const y=fn(t.ph); const py=H*(.78-y*gain*.62);
+    ctx.clearRect(t.x,0,Math.ceil(14*d),H);
+    if(t.py!==null&&t.x>0){ctx.beginPath();ctx.moveTo(t.x-1,t.py);ctx.lineTo(t.x,py);ctx.stroke();}
+    t.py=py; t.x++; if(t.x>=W){t.x=0;t.py=null;}
+  }
+}
+function curV(){const f=clamp((S.t-S.vT0)/S.vDur,0,1),o={};for(const k in S.vTo)o[k]=lerp(S.vFrom[k],S.vTo[k],f);return o;}
+function curE(){const f=clamp((S.t-S.vT0)/S.vDur,0,1),o={};for(const k in S.eTo)o[k]=lerp(S.eFrom[k],S.eTo[k],f);return o;}
+function setStage(name,msg,kind){
+  S.vFrom=curV();S.eFrom=curE();S.vTo=S.c.vitals[name];S.eTo=ecgP(name);S.vT0=S.t;S.stage=name;
+  if(msg)logAdd(msg,kind);
+}
+function refreshDisp(force){
+  const v=curV(),r=Math.round,J=n=>Math.round((Math.random()-.5)*2*n);
+  S.disp={hf:Math.max(20,r(v.hf)+J(1.6)),spo2:Math.min(100,r(v.spo2)+(Math.random()<.35?-1:0)),sys:r(v.sys)+J(2),dia:r(v.dia)+J(2),af:Math.max(4,r(v.af)+J(.8)),temp:v.temp};
+  const D=S.disp;
+  const set=(id,txt,al)=>{const e=$(id);e.querySelector('b').textContent=txt;e.classList.toggle('alarm',!!al);};
+  set('#nHf',D.hf,D.hf>130||D.hf<45); set('#nSp',D.spo2,D.spo2<90); set('#nRr',D.sys+'/'+D.dia,D.sys<90);
+  set('#nAf',D.af,D.af>28||D.af<10); set('#nTe',D.temp.toFixed(1),D.temp>=38.5);
+}
+function beep(){try{if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain();o.frequency.value=S&&S.disp.spo2<90?700:880;gn.gain.value=.04;o.connect(gn);gn.connect(ac.destination);o.start();o.stop(ac.currentTime+.06);}catch(e){}}
+function sound(){SOUND=!SOUND;if(SOUND&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}$('#sbtn').textContent=SOUND?'🔊 Ton an':'🔇 Ton aus';}
+function pause(){S.paused=!S.paused;$('#pbtn').textContent=S.paused?'▶ Weiter':'⏸ Pause';}
+function abort(){if(confirm('Fall abbrechen? Der Fortschritt geht verloren.'))home();}
+
+function tick(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;frame++;
+  if(S&&!S.done&&$('#cvE')){
+    if(S.mode==='real'&&!S.paused)advance(dt/SEC_PER_MIN);
+    dispT+=dt; if(dispT>.9){dispT=0;refreshDisp();}
+    const p=curE(),pr=S.disp,amp=clamp((pr.spo2-70)/30,.15,1)*clamp(pr.sys/110,.3,1.1);
+    if(!S.paused){drawTrace(tr.e,dt,ph=>ecgY(ph,p),S.disp.hf,1.15);drawTrace(tr.p,dt,ph=>plethY((ph+.9)%1),S.disp.hf,amp*.9);}
+    $('#clock').textContent=fmt(S.t);
+    if(frame%12===0)refreshPending();
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function advance(dm){
+  S.t+=dm;
+  for(const id in S.orders){const o=S.orders[id];
+    if(!o.done&&S.t>=o.ready){o.done=true;o.tDone=S.t;S.unseen++;logAdd('Ergebnis: '+TESTS.find(x=>x.id===id).n,'res');updTabs();if(S.tab===1)renderTab();}}
+  if(S.stage==='start'&&!S.thera&&S.t>=S.c.deadline){
+    setStage('worse','Der Patient verschlechtert sich: Kreislauf und Atmung werden instabil.','bad');}
+}
+function wait(n){advance(n);renderTab();}
+function waitNext(){let m=null;for(const id in S.orders){const o=S.orders[id];if(!o.done&&(m===null||o.ready<m))m=o.ready;}
+  if(m===null){wait(5);return;}advance(Math.max(.1,m-S.t));renderTab();}
+function logAdd(txt,kind){S.log.push({t:S.t,txt,kind:kind||''});const L=$('#log');if(!L)return;
+  L.innerHTML=S.log.slice(-8).map(e=>`<div class="${e.kind}"><span class="t">${fmt(e.t)}</span>${esc(e.txt)}</div>`).join('');L.scrollTop=L.scrollHeight;}
+function act(min){if(S.mode==='train')advance(min);}
+
+/* ---------------- Tabs ---------------- */
+function updTabs(){
+  const n=['Patient','Diagnostik','Entscheidung'];
+  $('#tabs').innerHTML=n.map((x,i)=>`<button class="${S.tab===i?'on':''}" onclick="setTab(${i})">${x}${i===1&&S.unseen?`<span class="bd">${S.unseen}</span>`:''}</button>`).join('');}
+function setTab(i){S.tab=i;if(i===1)S.unseen=0;updTabs();renderTab();}
+function renderTab(){const b=$('#tabBody');if(!b||!S)return;b.innerHTML=[tabPatient,tabDiag,tabDecide][S.tab]();}
+const cost=m=>S.mode==='train'?`<span class="c">+${m} min</span>`:'';
+function tabPatient(){const c=S.c;
+  return `<div class="card"><h3>Übergabe</h3><p style="margin:0">${esc(c.uebergabe)}</p></div>
+  <div class="card"><h3>Anamnese erfragen</h3>${c.anamnese.map((a,i)=>`<button class="q ${S.asked[i]?'done':''}" onclick="ask(${i})"><b>${esc(a.q)}</b>${S.asked[i]?`<span class="a">${esc(a.a)}</span>`:cost(1)}</button>`).join('')}</div>
+  <div class="card"><h3>Körperliche Untersuchung</h3>${S.exam?`<p style="margin:0">${esc(c.untersuchung)}</p>`:`<button class="q" onclick="examine()"><b>Patient untersuchen</b>${cost(2)}</button>`}</div>`;}
+function ask(i){if(S.asked[i])return;S.asked[i]=1;act(1);renderTab();}
+function examine(){if(S.exam)return;S.exam=1;act(2);logAdd('Untersuchung durchgeführt.');renderTab();}
+
+function order(id){if(S.orders[id])return;const t=TESTS.find(x=>x.id===id);
+  S.orders[id]={t0:S.t,ready:S.t+t.min,done:false};logAdd('Angefordert: '+t.n);act(1);
+  if(S.mode==='train')advance(0);renderTab();}
+function resHtml(id){const r=S.c.tests[id]||DEF[id];
+  let h=r.art?`<div class="mut" style="margin-bottom:.35rem;font-size:.85rem">Probe: <b>${esc(r.art)}</b>${r.art==='venös'?' · pO₂ und SaO₂ nicht verwertbar':r.art==='kapillär'?' · pO₂ nur eingeschränkt verwertbar':''}</div>`:'';
+  h+=r.rows?`<table class="lab">${r.rows.map(x=>`<tr><td>${esc(x[0])}</td><td class="f-${x[3]||''}">${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table>`:`<div>${esc(r.txt)}</div>`;
+  if(r.note)h+=`<div class="mut" style="margin-top:.4rem;font-size:.85rem">${esc(r.note)}</div>`;return h;}
+function tabDiag(){
+  const groups=['Sofort','Labor','Bildgebung'];
+  let h=`<div class="card"><h3>Untersuchungen anfordern</h3>${groups.map(g=>`<div class="tg"><span>${g}</span>${TESTS.filter(t=>t.g===g).map(t=>`<button class="tbtn ${S.orders[t.id]?'ord':''}" ${S.orders[t.id]?'disabled':''} onclick="order('${t.id}')">${esc(t.n)}<small>${t.min} min</small></button>`).join('')}</div>`).join('')}</div>`;
+  const ids=Object.keys(S.orders).sort((a,b)=>S.orders[b].t0-S.orders[a].t0);
+  h+=ids.map(id=>{const o=S.orders[id],t=TESTS.find(x=>x.id===id);
+    return o.done?`<div class="card res"><h3>${esc(t.n)} · ${fmt(o.tDone)}</h3>${resHtml(id)}</div>`
+     :`<div class="card res pend" data-id="${id}"><h3>${esc(t.n)}</h3><span class="mut pt">läuft …</span><div class="bar"><i></i></div></div>`;}).join('');
+  if(!ids.length)h+='<p class="mut">Noch nichts angefordert. Jede Untersuchung braucht Zeit, überlege, was jetzt wirklich nötig ist.</p>';
+  return h;}
+function refreshPending(){document.querySelectorAll('.res.pend').forEach(e=>{const o=S.orders[e.dataset.id];if(!o)return;
+  const rem=Math.max(0,o.ready-S.t),f=clamp((S.t-o.t0)/(o.ready-o.t0),0,1);
+  e.querySelector('.pt').textContent=S.mode==='real'?`noch ca. ${Math.ceil(rem*SEC_PER_MIN)} s`:`noch ${Math.ceil(rem)} min (Zeit vorspulen)`;
+  e.querySelector('.bar i').style.width=(f*100)+'%';});}
+
+/* ---------------- Entscheidung ---------------- */
+function tabDecide(){
+  const c=S.c,dxDone=S.dx!==null,thDone=!!S.thera;
+  let h=`<div class="card step open"><h3>1 · Verdachtsdiagnose</h3>`;
+  if(dxDone)h+=`<div class="locked">🔒 ${esc(c.dx[S.dx].t)}</div>`;
+  else h+=S.dxOrder.map(k=>`<label class="opt ${S.dxSel===k?'sel':''}"><input type="radio" name="dx" ${S.dxSel===k?'checked':''} onchange="S.dxSel=${k};renderTab()"><span>${esc(c.dx[k].t)}</span></label>`).join('')
+    +`<button class="btn" ${S.dxSel===null?'disabled':''} onclick="lockDx()">Diagnose festlegen</button>`;
+  h+=`</div><div class="card step ${dxDone?'open':''}"><h3>2 · Therapie starten</h3>`;
+  if(thDone)h+=`<div class="locked">🔒 Therapie gestartet (${S.pick.size} Maßnahmen)</div>`;
+  else h+=`<p class="mut" style="margin-top:0">Wähle alle Maßnahmen, die du jetzt beginnst.</p>`+S.thOrder.map(k=>`<label class="opt ${S.pick.has(k)?'sel':''}"><input type="checkbox" ${S.pick.has(k)?'checked':''} onchange="togglePick(${k})"><span>${esc(c.therapie[k].t)}</span></label>`).join('')
+    +`<button class="btn" ${S.pick.size?'':'disabled'} onclick="startTherapy()">Therapie starten</button>`;
+  h+=`</div><div class="card step ${thDone?'open':''}"><h3>3 · Wohin mit dem Patienten?</h3><div class="dispo">${DISPO.map((d,i)=>`<button class="${S.dispo===i?'sel':''}" onclick="S.dispo=${i};renderTab()">${d}</button>`).join('')}</div>
+   <p style="margin:.8rem 0 0"><button class="btn" ${S.dispo===null?'disabled':''} onclick="finish()">Fall abschließen und auswerten</button></p></div>`;
+  return h;}
+function lockDx(){S.dx=S.dxSel;S.dxT=S.t;logAdd('Verdachtsdiagnose festgelegt.');renderTab();}
+function togglePick(k){S.pick.has(k)?S.pick.delete(k):S.pick.add(k);renderTab();}
+function startTherapy(){
+  S.thera=true;S.therT=S.t;const c=S.c;
+  const items=[...S.pick].map(k=>c.therapie[k]);
+  const sc=therScore(items);
+  logAdd('Therapie gestartet.');
+  if(sc.ratio>=.6&&!sc.severe)setStage('better',c.reaktion.good,'good');
+  else setStage('worse',c.reaktion.bad,'bad');
+  renderTab();}
+
+/* ---------------- Auswertung ---------------- */
+const W = it => it.w!==undefined?it.w:(it.must?2:1);
+function needsMet(it){if(!it.needs)return true;return it.needs.some(n=>S.orders[n]&&S.orders[n].t0<=S.therT);}
+function therScore(items){
+  const c=S.c;let gain=0,loss=0,severe=false;
+  items.forEach(it=>{if(it.r===1)gain+=W(it)*(needsMet(it)?1:.5);else if(it.r===-1){loss+=W(it)>=3?3:2;if(W(it)>=3)severe=true;}});
+  const max=c.therapie.filter(x=>x.r===1).reduce((a,x)=>a+W(x),0);
+  return {gain,loss,severe,ratio:clamp((gain-loss)/max,0,1)};}
+function finish(){
+  S.done=true;const c=S.c;
+  const dxOk=S.dx!==null&&!!c.dx[S.dx].ok;
+  const ord=Object.keys(S.orders);
+  const hitW=c.wichtig.filter(x=>ord.includes(x)),hitU=c.unnoetig.filter(x=>ord.includes(x));
+  const items=[...S.pick].map(k=>c.therapie[k]);
+  const th=therScore(items);
+  const lvl=S.dispo;let sd=0,dd=c.dispo.map(d=>lvl-d);
+  if(c.dispo.includes(lvl))sd=15;else{const m=dd.reduce((a,b)=>Math.abs(b)<Math.abs(a)?b:a);sd=m===1?8:m===-1?4:0;}
+  const tt=S.therT===null?S.t:S.therT;
+  const sT=tt<=c.zielMin?10:Math.round(10*clamp(1-(tt-c.zielMin)/(1.5*c.zielMin),0,1));
+  const sc={dx:dxOk?30:0,diag:Math.max(0,Math.round(15*hitW.length/c.wichtig.length-3*hitU.length)),ther:Math.round(30*th.ratio),dispo:sd,zeit:sT};
+  sc.total=sc.dx+sc.diag+sc.ther+sc.dispo+sc.zeit;
+  store.put(c.id,sc.total);
+  S.res={sc,th,hitW,hitU,tt,items};
+  result();}
+function result(){
+  const c=S.c,r=S.res,sc=r.sc,lab=sc.total>=85?'Sehr gut':sc.total>=70?'Gut':sc.total>=50?'Ausbaufähig':'Nachlesen lohnt sich';
+  const bar=(l,v,m)=>`<div><span class="l">${l}</span><span class="b"><i style="width:${v/m*100}%"></i></span><span class="v">${v}/${m}</span></div>`;
+  const ring=`<svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#e5e9ef" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="${sc.total>=70?'#16a34a':sc.total>=50?'#d97706':'#dc2626'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${sc.total/100*326.7} 326.7" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-size="30" font-weight="700" fill="#1c2430">${sc.total}</text></svg>`;
+  const ord=Object.keys(S.orders);
+  const dxl=S.dx!==null?c.dx[S.dx].t:'keine';
+  const tdiag=TESTS.filter(t=>c.wichtig.includes(t.id)||ord.includes(t.id));
+  const diagRows=tdiag.map(t=>{const w=c.wichtig.includes(t.id),u=c.unnoetig.includes(t.id),o=ord.includes(t.id);
+    return o&&w?`<div class="it g"><span class="m">✓</span><div>${esc(t.n)}<small>sinnvoll und angefordert</small></div></div>`
+     :o&&u?`<div class="it r"><span class="m">✗</span><div>${esc(t.n)}<small>hier unnötig, kostet Zeit</small></div></div>`
+     :w?`<div class="it a"><span class="m">!</span><div>${esc(t.n)}<small>hätte weitergeholfen</small></div></div>`
+     :`<div class="it n"><span class="m">·</span><div>${esc(t.n)}<small>ohne Wertung</small></div></div>`;}).join('');
+  const thRows=c.therapie.map((it,k)=>{const ch=S.pick.has(k);const nm=it.needs&&ch&&!needsMet(it)?`<small style="color:#b45309">Abzug: ${esc(it.needsMsg||'Voraussetzung fehlte.')}</small>`:'';
+    let cls,m,tag;
+    if(ch&&it.r===1){cls='g';m='✓';tag='richtig gewählt';}else if(ch&&it.r===-1){cls='r';m='✗';tag='falsch gewählt';}else if(ch){cls='n';m='·';tag='gewählt, ohne Wertung';}
+    else if(it.r===1&&it.must){cls='a';m='!';tag='fehlte, wichtig';}else if(it.r===1){cls='a';m='!';tag='hätte geholfen';}else{cls='n';m='–';tag='richtig weggelassen';}
+    return `<div class="it ${cls}"><span class="m">${m}</span><div>${esc(it.t)}<small><b>${tag}.</b> ${esc(it.why)}</small>${nm}</div></div>`;}).join('');
+  $('#root').innerHTML=`<div class="wrap" style="max-width:56rem">
+   <div class="card"><div class="score">${ring}<div class="brk"><h2 style="margin:0">${lab}</h2><div class="mut" style="margin-bottom:.4rem">${esc(c.titel)}</div>
+     ${bar('Diagnose',sc.dx,30)}${bar('Diagnostik',sc.diag,15)}${bar('Therapie',sc.ther,30)}${bar('Disposition',sc.dispo,15)}${bar('Tempo',sc.zeit,10)}</div></div>
+     <p class="mut" style="margin:.8rem 0 0">Therapiebeginn nach ${fmt(r.tt)} (Ziel: ${fmt(c.zielMin)}) · ${S.mode==='real'?'Notfallmodus':'Übungsmodus'}</p></div>
+   <div class="card"><h3>Diagnose</h3><p style="margin:0 0 .4rem"><b>Deine Wahl:</b> ${esc(dxl)} ${S.dx!==null&&c.dx[S.dx].ok?'✓':'✗'}</p><p style="margin:0 0 .4rem"><b>Richtig:</b> ${esc(c.titel)}</p><p style="margin:0">${esc(c.dxWhy)}</p></div>
+   <div class="card"><h3>Diagnostik</h3>${diagRows}</div>
+   <div class="card"><h3>Therapie</h3>${thRows}</div>
+   <div class="card"><h3>Disposition</h3><p style="margin:0 0 .4rem"><b>Deine Wahl:</b> ${esc(DISPO[S.dispo])} · <b>Richtig:</b> ${c.dispo.map(d=>esc(DISPO[d])).join(' oder ')}</p>${S.dispo===0?'<p class="warnbox">Entlassung wäre hier eine gefährliche Fehlentscheidung.</p>':''}<p style="margin:0">${esc(c.dispoWhy)}</p></div>
+   <div class="card"><h3>Merke</h3><p style="margin:0">${esc(c.merke)}</p></div>
+   <div class="card"><h3>Nachlesen</h3><p style="margin:0">ZNA-Leitfaden „${esc(c.leitfaden)}“ in der Leitfäden-App: <a href="${LINK_APP}" target="_blank" rel="noopener">${LINK_APP}</a> (Zugangscode nötig).</p></div>
+   <div class="row"><button class="btn" onclick="play(${CASES.indexOf(c)})">Noch einmal</button><button class="btn sec" onclick="startRandom()">Zufallsfall</button><button class="btn sec" onclick="home()">Fallauswahl</button></div>
+   <div class="foot">Fiktiver Fall zu Trainingszwecken. Entwurf, ärztlich zu prüfen. Ersetzt keine Leitlinie oder ärztliche Entscheidung.</div></div>`;
+  window.scrollTo(0,0);
+}
+home();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(function(){})}
+</script>
+</body>
+</html>
